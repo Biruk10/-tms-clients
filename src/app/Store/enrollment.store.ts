@@ -12,9 +12,10 @@ import {
   updateEntity,
 } from '@ngrx/signals/entities';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
-import { pipe, concatMap, tap, catchError, EMPTY } from 'rxjs';
-import { EnrollmentService } from '../services/enrollment';
+import { pipe, concatMap, switchMap, tap, catchError, EMPTY } from 'rxjs';
 import { Enrollment } from '../Models/enrollment.model';
+import { EnrollmentService } from '../services/enrollment';
+import { LiveSyncService } from '../services/live-sync';
 
 export const EnrollmentStore = signalStore(
   { providedIn: 'root' },
@@ -25,51 +26,72 @@ export const EnrollmentStore = signalStore(
       () => store.entities().filter((e) => e.status === 'Pending').length
     ),
   })),
-  withMethods((store, api = inject(EnrollmentService)) => ({
-   loadEnrollments: rxMethod<number>(
-  pipe(
-    tap(() => patchState(store, { isLoading: true, error: null })),
-    concatMap((courseId) =>
-      api.getAll(courseId).pipe(
-        tap((rows) =>
-          patchState(store, setAllEntities(rows), { isLoading: false })
-        ),
-        catchError((err) => {
-          patchState(store, {
-            isLoading: false,
-            error: err.message || 'Failed to load enrollments',
-          });
-          return EMPTY;
-            })
+  withMethods(
+    (
+      store,
+      api = inject(EnrollmentService),
+      sync = inject(LiveSyncService)
+    ) => ({
+      // Real-Time SignalR Events Accepatance
+      listenForLiveUpdates: rxMethod<void>(
+        pipe(
+          tap(() => sync.connect()),
+          switchMap(() => sync.events$),
+          tap((event) => {
+            patchState(
+              store,
+              updateEntity({ id: event.id, changes: { status: event.status } })
+            );
+          })
+        )
+      ),
+
+      // Enrollments Installation From API 
+      loadEnrollments: rxMethod<number | void>(
+        pipe(
+          tap(() => patchState(store, { isLoading: true, error: null })),
+          concatMap((courseId) =>
+            api.getAll(Number(courseId) || 1).pipe(
+              tap((rows) =>
+                patchState(store, setAllEntities(rows), { isLoading: false })
+              ),
+              catchError((err) => {
+                patchState(store, {
+                  isLoading: false,
+                  error: err.message || 'Failed to load enrollments',
+                });
+                return EMPTY;
+              })
+            )
           )
         )
-      )
-    ),
-    approveEnrollment: rxMethod<string>(
-      pipe(
-        tap((id) => {
-          // Optimistic UI update
-          patchState(
-            store,
-            updateEntity({ id, changes: { status: 'Approved' } })
-          );
-        }),
-        concatMap((id) =>
-          api.approve(id).pipe(
-            catchError((err) => {
-              // Rollback if server fails
-              patchState(
-                store,
-                updateEntity({ id, changes: { status: 'Pending' } })
-              );
-              patchState(store, {
-                error: 'Server rejected the approval. Check constraints.',
-              });
-              return EMPTY;
-            })
+      ),
+
+      // Enrollment Approval (Optimistic UI Update)
+      approveEnrollment: rxMethod<string>(
+        pipe(
+          tap((id) => {
+            patchState(
+              store,
+              updateEntity({ id, changes: { status: 'Approved' } })
+            );
+          }),
+          concatMap((id) =>
+            api.approve(id).pipe(
+              catchError((err) => {
+                patchState(
+                  store,
+                  updateEntity({ id, changes: { status: 'Pending' } })
+                );
+                patchState(store, {
+                  error: 'Server rejected the approval. Check constraints.',
+                });
+                return EMPTY;
+              })
+            )
           )
         )
-      )
-    ),
-  }))
+      ),
+    })
+  )
 );
