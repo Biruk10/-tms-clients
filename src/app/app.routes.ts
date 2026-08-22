@@ -22,5 +22,19 @@ export const routes: Routes = [
         (m) => m.GradeSubmissionComponent
       ),
   },
+  {
+  path: 'enrollment-form',
+  loadComponent: () =>
+    import('./features/enrollment-form/enrollment-form.component').then(
+      (m) => m.EnrollmentFormComponent
+    ),
+},
+{
+  path: 'student-dashboard',
+  loadComponent: () =>
+    import('./features/student-dashboard/student-dashboard.component').then(
+      (m) => m.StudentDashboardComponent
+    ),
+  },
   { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
 ];
