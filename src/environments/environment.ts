@@ -1,4 +1,5 @@
 export const environment = {
-    production: true,
-    apiUrl: 'api/v1'
+    production: false,
+    apiUrl: 'http://localhost:5000/api',
+    hubUrl: 'http://localhost:5000/hubs/tms'
 };

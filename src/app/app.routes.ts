@@ -1,6 +1,22 @@
+
 import { Routes } from '@angular/router';
 
+
 export const routes: Routes = [
+  {
+    path: 'login',
+    loadComponent: () =>
+      import('./features/login/login').then(
+        (m) => m.LoginComponent
+      ),
+  },
+  {
+    path: 'instructor-dashboard',
+    loadComponent: () =>
+      import('./features/instructor-dashboard/instructor-dashboard').then(
+        (m) => m.InstructorDashboardComponent
+      ),
+  },
   {
     path: 'dashboard',
     loadComponent: () =>
@@ -23,18 +39,25 @@ export const routes: Routes = [
       ),
   },
   {
-  path: 'enrollment-form',
-  loadComponent: () =>
-    import('./features/enrollment-form/enrollment-form.component').then(
-      (m) => m.EnrollmentFormComponent
-    ),
-},
-{
-  path: 'student-dashboard',
-  loadComponent: () =>
-    import('./features/student-dashboard/student-dashboard.component').then(
-      (m) => m.StudentDashboardComponent
-    ),
+    path: 'enrollment-form',
+    loadComponent: () =>
+      import('./features/enrollment-form/enrollment-form.component').then(
+        (m) => m.EnrollmentFormComponent
+      ),
   },
-  { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
+  {
+    path: 'student-dashboard',
+    loadComponent: () =>
+      import('./features/student-dashboard/student-dashboard.component').then(
+        (m) => m.StudentDashboardComponent
+      ),
+  },
+  {
+    path: 'register',
+    loadComponent: () =>
+      import('./features/register/register').then(
+        (m) => m.RegisterComponent
+      ),
+  },
+  { path: '', redirectTo: 'login', pathMatch: 'full' },
 ];

@@ -3,6 +3,7 @@ import { HttpClient } from "@angular/common/http";
 import { map } from "rxjs/operators";
 import { environment } from "../../environments/environment";
 import { Course, CourseDetail, PagedResponse } from "../Models/course.model";
+import { Observable } from "rxjs/internal/Observable";
 
 @Injectable({
   providedIn: "root",
@@ -21,5 +22,8 @@ export class CourseService {
 
   getById(id: string) {
     return this.http.get<CourseDetail>(`${this.base}/${id}`);
+  }
+  delete(id: number): Observable<void>{
+    return this.http.delete<void>(`${this.base}/${id}`);
   }
 }

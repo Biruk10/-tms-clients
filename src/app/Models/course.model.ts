@@ -1,6 +1,6 @@
 export interface Course {
     id: number;
-    code: string;
+    code?: string;
     title: string;
     maxCapacity: number;
     enrollmentCount: number;
